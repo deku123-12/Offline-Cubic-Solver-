@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Lim3rd 3D Cube AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #070b14; color: #f8fafc; min-height: 100vh; display: flex; justify-content: center; padding: 12px; }
+    .app { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px; }
+    .box { background: #111827; border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .title { font-weight: 800; font-size: 0.95rem; }
+    .badge { font-size: 0.7rem; font-weight: 700; color: #34d399; background: rgba(16,185,129,0.15); padding: 4px 8px; border-radius: 999px; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .tab { padding: 8px; border-radius: 9px; border: none; background: #1e293b; color: #94a3b8; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+    .tab.active { background: #2563eb; color: #fff; }
+    .hidden { display: none !important; }
+    canvas.view { width: 100%; height: 260px; background: #080d1a; border-radius: 12px; display: block; touch-action: none; }
+    .hud { font-size: 0.75rem; color: #38bdf8; font-weight: 700; display: flex; justify-content: space-between; }
+    .row6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+    .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .row2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    button.btn { padding: 9px 6px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12); background: #1e293b; color: #f8fafc; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+    .blue { background: #2563eb !important; }
+    .green { background: #059669 !important; }
+    .amber { background: #d97706 !important; }
+    .grid3x3 { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 5px; margin: 0 auto; }
+    .cell { border-radius: 8px; border: 2px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 800; color: #090d16; cursor: pointer; }
+    .center { border-style: dashed; cursor: default; }
+    .palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .swatch { height: 32px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+    .swatch.active { border-color: #fff; }
+    video { width: 100%; height: 180px; object-fit: cover; border-radius: 10px; background: #050811; }
+    .guide-text { font-size: 0.82rem; line-height: 1.45; color: #e2e8f0; background: #0b1120; padding: 10px; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="box top">
+      <span class="title">Lim3rd Cube AI</span>
+      <span class="badge">OFFLINE</span>
+    </div>
+
+    <div class="box tabs">
+      <button class="tab active" data-tab="cube">3D Cube</button>
+      <button class="tab" data-tab="scan">Color / Cam</button>
+      <button class="tab" data-tab="guide">AI Guide</button>
+    </div>
+
+    <!-- 3D CUBE -->
+    <div id="panel-cube" class="box">
+      <canvas id="mainCanvas" class="view"></canvas>
+      <div class="hud">
+        <span>Drag to orbit</span>
+        <span id="mainStatus">Ready</span>
+      </div>
+      <div class="row6">
+        <button class="btn" data-move="R">R</button>
+        <button class="btn" data-move="L">L</button>
+        <button class="btn" data-move="U">U</button>
+        <button class="btn" data-move="D">D</button>
+        <button class="btn" data-move="F">F</button>
+        <button class="btn" data-move="B">B</button>
+      </div>
+      <div class="row6">
+        <button class="btn" data-move="R'">R'</button>
+        <button class="btn" data-move="L'">L'</button>
+        <button class="btn" data-move="U'">U'</button>
+        <button class="btn" data-move="D'">D'</button>
+        <button class="btn" data-move="F'">F'</button>
+        <button class="btn" data-move="B'">B'</button>
+      </div>
+      <div class="row3">
+        <button class="btn blue" id="btnScramble">Scramble</button>
+        <button class="btn amber" id="btnUndo">AI Undo</button>
+        <button class="btn green" id="btnAutoSolve">Auto Undo</button>
+      </div>
+    </div>
+
+    <!-- COLOR / CAMERA -->
+    <div id="panel-scan" class="box hidden">
+      <div class="row6" id="faceButtons">
+        <button class="btn blue" data-face="U">Top</button>
+        <button class="btn" data-face="F">Front</button>
+        <button class="btn" data-face="R">Right</button>
+        <button class="btn" data-face="B">Back</button>
+        <button class="btn" data-face="L">Left</button>
+        <button class="btn" data-face="D">Down</button>
+      </div>
+      <div id="stickerGrid" class="grid3x3"></div>
+      <div id="palette" class="palette"></div>
+      <div class="row2">
+        <button class="btn blue" id="btnCam">Cam On/Off</button>
+        <button class="btn green" id="btnCapture">Scan 3x3</button>
+      </div>
+      <video id="camVideo" class="hidden" autoplay playsinline></video>
+      <canvas id="snapCanvas" width="90" height="90" class="hidden"></canvas>
+      <div class="row2">
+        <button class="btn" id="btnResetColors">Reset</button>
+        <button class="btn amber" id="btnToGuide">Check &amp; Guide</button>
+      </div>
+    </div>
+
+    <!-- AI GUIDE + 3D STEP -->
+    <div id="panel-guide" class="box hidden">
+      <div id="guideSummary" class="guide-text">
+        I-check ang kulay sa <b>Color / Cam</b> o pumili ng demo sa baba.
+      </div>
+      <canvas id="guideCanvas" class="view"></canvas>
+      <div class="hud">
+        <span id="guideStepCount">0 / 0</span>
+        <span id="guideNextLabel">Next: -</span>
+      </div>
+      <div id="guideInstruction" class="guide-text">
+        Pindutin ang <b>Next Step</b> para makita ang galaw sa 3D cube.
+      </div>
+      <div class="row3">
+        <button class="btn" id="btnPrevStep">Prev</button>
+        <button class="btn green" id="btnNextStep">Next Step</button>
+        <button class="btn blue" id="btnDemoSeq">Demo Seq</button>
+      </div>
+      <div class="row2">
+        <button class="btn" id="btnDemoTrig">R U R' U'</button>
+        <button class="btn" id="btnDemoSune">Sune Move</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
